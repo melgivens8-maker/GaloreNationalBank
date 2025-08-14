@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>National Bank of Galore</title>
+  <meta name="description" content="National Bank of Galore — a role-play banking experience with accounts, transfers, transactions, and a loan calculator.">
+  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%231a6fec'/><path d='M8 24h48v-6L32 8 8 18zM14 26h6v24h-6zM44 26h6v24h-6zM12 52h40a2 2 0 1 1 0 4H12a2 2 0 1 1 0-4zM24 26h6v24h-6zM34 26h6v24h-6z' fill='white'/></svg>">
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #121937;
+      --card: #0e1533;
+      --text: #e8ecff;
+      --muted: #a9b3d9;
+      --brand: #4f7cff;
+      --brand-2: #7f5cff;
+      --accent: #3dd9eb;
+      --ok: #28c76f;
+      --warn: #ff9f43;
+      --err: #ff5b5b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji;
+      background: radial-gradient(1200px 800px at 120% -10%, rgba(127,92,255,.25), rgba(0,0,0,0)) , radial-gradient(1200px 800px at -10% 120%, rgba(63,160,240,.25), rgba(0,0,0,0)), var(--bg);
+      color: var(--text);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,14,30, .6); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; gap: 12px; align-items: center; font-weight: 800; letter-spacing: .3px;
+    }
+    .brand svg { width: 28px; height: 28px; }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
+    .btn, button, input[type="submit"] {
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color: white; border: none; padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 700;
+      box-shadow: var(--shadow); transition: transform .06s ease, filter .2s;
+    }
+    .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.14); color: var(--text); }
+    .btn:active { transform: translateY(1px) scale(.995); }
+    .btn.small { padding: 8px 10px; font-size: .9rem; border-radius: 10px; }
+    .switch {
+      display: inline-flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    .switch input { display: none; }
+    .badge { padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.14); color: var(--muted); font-size: .8rem; }
+    .hero {
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; padding: 32px 0;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)) , var(--card);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .grid { display: grid; gap: 16px; }
+    .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .title { font-size: clamp(1.6rem, 3vw, 2.4rem); line-height: 1.2; margin: 6px 0 10px; }
+    .subtitle { color: var(--muted); margin-top: 0; }
+    .kpis { display: flex; gap: 12px; flex-wrap: wrap; }
+    .kpi { padding: 10px 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); border-radius: 12px; }
+    .kpi .v { font-weight: 800; }
+
+    .auth-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    form label { display: block; font-weight: 700; margin-top: 8px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; margin-top: 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06); color: var(--text);
+    }
+    input::placeholder, textarea::placeholder { color: #a9b3d9aa; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    tr:hover td { background: rgba(255,255,255,.03); }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab {
+      padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.12); cursor: pointer; user-select: none;
+    }
+    .tab.active { background: linear-gradient(135deg, rgba(79,124,255,.25), rgba(127,92,255,.25)); border-color: rgba(255,255,255,.25); }
+    .flex { display: flex; gap: 10px; align-items: center; }
+    .right { margin-left: auto; }
+    .hidden { display: none !important; }
+    .footer { color: var(--muted); padding: 20px 0 40px; text-align: center; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .auth-panels { grid-template-columns: 1fr; }
+      .grid.cols-3 { grid-template-columns: 1fr; }
+      .grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Toasts */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #121937; color: var(--text); padding: 10px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.1); box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+      transition: opacity .3s, transform .3s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); pointer-events: auto; }
+    .pill { padding: 4px 8px; border-radius: 999px; font-weight: 700; }
+    .pill.ok { background: rgba(40,199,111,.15); color: #9ef3c6; border: 1px solid rgba(40,199,111,.4); }
+    .pill.warn { background: rgba(255,159,67,.12); color: #ffd7a7; border: 1px solid rgba(255,159,67,.35); }
+    .pill.err { background: rgba(255,91,91,.14); color: #ffb1b1; border: 1px solid rgba(255,91,91,.4); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand" aria-label="National Bank of Galore">
+        <svg aria-hidden="true" viewBox="0 0 64 64" role="img"><rect width="64" height="64" rx="12" fill="#4f7cff"/><path d="M8 24h48v-6L32 8 8 18zM14 26h6v24h-6zM44 26h6v24h-6zM12 52h40a2 2 0 1 1 0 4H12a2 2 0 1 1 0-4zM24 26h6v24h-6zM34 26h6v24h-6z" fill="white"/></svg>
+        <span>National Bank of Galore</span>
+        <span class="badge">Role‑Play</span>
+      </div>
+      <div class="nav-right">
+        <span id="welcomeName" class="badge hidden"></span>
+        <button id="logoutBtn" class="btn ghost small hidden" aria-label="Logout">Logout</button>
+        <label class="switch" title="Toggle color mode">
+          <input id="modeToggle" type="checkbox" />
+          <span>Light</span>
+        </label>
+        <a href="#auth" class="btn small" id="openAccountBtn">Open Account</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="pill ok" style="display:inline-block">Secure. Simple. Playful.</div>
+        <h1 class="title">Welcome to National Bank of Galore</h1>
+        <p class="subtitle">A fully self‑contained role‑play banking website — create accounts, transfer funds, track transactions, and plan loans. Everything runs locally in your browser with <span class="mono">localStorage</span>.</p>
+        <div class="kpis">
+          <div class="kpi"><div class="v" id="kpiUsers">0</div><div class="l">Customers</div></div>
+          <div class="kpi"><div class="v" id="kpiAccounts">0</div><div class="l">Accounts</div></div>
+          <div class="kpi"><div class="v" id="kpiTransactions">0</div><div class="l">Transactions</div></div>
+        </div>
+        <div style="margin-top:14px" class="flex">
+          <a href="#auth" class="btn">Get Started</a>
+          <button class="btn ghost" id="loadDemo">Load demo data</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:8px 0 0">Loan Calculator</h3>
+        <p class="subtitle">Plan monthly payments and total interest.</p>
+        <form id="loanForm" class="grid cols-2">
+          <div>
+            <label for="loanAmount">Amount</label>
+            <input id="loanAmount" type="number" min="0" step="0.01" placeholder="10000" required>
+          </div>
+          <div>
+            <label for="loanRate">Annual Rate (%)</label>
+            <input id="loanRate" type="number" min="0" step="0.01" placeholder="5" required>
+          </div>
+          <div>
+            <label for="loanTerm">Term (years)</label>
+            <input id="loanTerm" type="number" min="0.5" step="0.5" placeholder="5" required>
+          </div>
+          <div class="flex" style="align-self:end">
+            <input type="submit" class="btn right" value="Calculate">
+          </div>
+        </form>
+        <div id="loanResult" class="grid cols-3 hidden" style="margin-top:8px">
+          <div class="card">
+            <div class="subtitle">Monthly Payment</div>
+            <div class="title" id="loanMonthly">$0.00</div>
+          </div>
+          <div class="card">
+            <div class="subtitle">Total Interest</div>
+            <div class="title" id="loanInterest">$0.00</div>
+          </div>
+          <div class="card">
+            <div class="subtitle">Total Cost</div>
+            <div class="title" id="loanTotal">$0.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Auth -->
+    <section id="auth" class="card">
+      <h2 class="title" style="margin:0 0 8px">Open an account or sign in</h2>
+      <div class="auth-panels">
+        <form id="registerForm">
+          <h3>Create Account</h3>
+          <label for="regName">Full name</label>
+          <input id="regName" placeholder="Taylor Galore" required>
+          <label for="regUser">Username</label>
+          <input id="regUser" placeholder="taylor" required>
+          <label for="regPass">Password</label>
+          <input id="regPass" type="password" placeholder="••••••••" required>
+          <label for="regType">Initial account type</label>
+          <select id="regType">
+            <option>Checking</option>
+            <option>Savings</option>
+          </select>
+          <label for="regDeposit">Initial deposit</label>
+          <input id="regDeposit" type="number" min="0" step="0.01" value="1000">
+          <div class="flex" style="margin-top:10px">
+            <button class="btn" type="submit">Create account</button>
+            <span class="subtitle">A demo user is also available: <span class="mono">demo / demo123</span></span>
+          </div>
+        </form>
+
+        <form id="loginForm">
+          <h3>Sign In</h3>
+          <label for="logUser">Username</label>
+          <input id="logUser" placeholder="demo" required>
+          <label for="logPass">Password</label>
+          <input id="logPass" type="password" placeholder="••••••••" required>
+          <div class="flex" style="margin-top:10px">
+            <button class="btn" type="submit">Login</button>
+            <button class="btn ghost" type="button" id="loginAsDemo">Login as demo</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- App -->
+    <section id="app" class="hidden">
+      <div class="tabs" role="tablist" aria-label="Banking sections">
+        <div class="tab active" data-tab="dashboard" role="tab" aria-selected="true" tabindex="0">Dashboard</div>
+        <div class="tab" data-tab="transfer" role="tab" tabindex="0">Transfer</div>
+        <div class="tab" data-tab="transactions" role="tab" tabindex="0">Transactions</div>
+        <div class="tab" data-tab="manage" role="tab" tabindex="0">Manage Accounts</div>
+        <div class="tab" data-tab="support" role="tab" tabindex="0">Support</div>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="view-dashboard" class="card" role="tabpanel">
+        <div class="grid cols-3">
+          <div class="card">
+            <div class="subtitle">Total Balance</div>
+            <div class="title" id="totalBalance">$0.00</div>
+          </div>
+          <div class="card">
+            <div class="subtitle">Accounts</div>
+            <div class="title" id="accountCount">0</div>
+          </div>
+          <div class="card">
+            <div class="subtitle">Last Activity</div>
+            <div class="title" id="lastActivity">—</div>
+          </div>
+        </div>
+        <h3 style="margin:16px 0 8px">Your Accounts</h3>
+        <div id="accountsList" class="grid cols-2"></div>
+      </div>
+
+      <!-- Transfer -->
+      <div id="view-transfer" class="card hidden" role="tabpanel">
+        <h3>Move Money</h3>
+        <form id="transferForm" class="grid cols-3">
+          <div>
+            <label for="fromAccount">From</label>
+            <select id="fromAccount"></select>
+          </div>
+          <div>
+            <label for="toAccount">To</label>
+            <select id="toAccount"></select>
+          </div>
+          <div>
+            <label for="tfAmount">Amount</label>
+            <input id="tfAmount" type="number" min="0" step="0.01" required>
+          </div>
+          <div class="grid cols-2" style="grid-column: 1 / -1">
+            <div>
+              <label for="tfNote">Note</label>
+              <input id="tfNote" placeholder="Reason (optional)">
+            </div>
+            <div class="flex" style="align-items:end; justify-content:flex-end">
+              <button class="btn" type="submit">Transfer</button>
+            </div>
+          </div>
+        </form>
+        <div class="subtitle">Tip: transfer between your own accounts or send to another user's account by selecting "External user" as the destination.</div>
+      </div>
+
+      <!-- Transactions -->
+      <div id="view-transactions" class="card hidden" role="tabpanel">
+        <div class="flex" style="justify-content:space-between">
+          <h3>Transaction History</h3>
+          <div class="flex">
+            <input id="filterQuery" placeholder="Search description or amount">
+            <button id="exportCsv" class="btn small">Export CSV</button>
+          </div>
+        </div>
+        <div style="overflow:auto">
+          <table aria-describedby="All transactions">
+            <thead>
+              <tr>
+                <th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>Balance</th>
+              </tr>
+            </thead>
+            <tbody id="txTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Manage -->
+      <div id="view-manage" class="card hidden" role="tabpanel">
+        <h3>Manage Accounts</h3>
+        <div class="grid cols-2">
+          <form id="newAccountForm">
+            <h4>Open new account</h4>
+            <label for="newType">Type</label>
+            <select id="newType"><option>Checking</option><option>Savings</option></select>
+            <label for="newDeposit">Initial deposit</label>
+            <input id="newDeposit" type="number" min="0" step="0.01" value="0">
+            <button class="btn" type="submit" style="margin-top:10px">Create</button>
+          </form>
+
+          <form id="cashActions">
+            <h4>Quick actions</h4>
+            <label for="qaAccount">Account</label>
+            <select id="qaAccount"></select>
+            <div class="grid cols-2">
+              <div>
+                <label for="qaAmount">Amount</label>
+                <input id="qaAmount" type="number" min="0" step="0.01">
+              </div>
+              <div>
+                <label>&nbsp;</label>
+                <div class="flex">
+                  <button class="btn small" id="btnDeposit" type="button">Deposit</button>
+                  <button class="btn small ghost" id="btnWithdraw" type="button">Withdraw</button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Support -->
+      <div id="view-support" class="card hidden" role="tabpanel">
+        <h3>Contact Support</h3>
+        <form id="supportForm">
+          <label for="supSubject">Subject</label>
+          <input id="supSubject" required placeholder="Question about my transfer">
+          <label for="supMsg">Message</label>
+          <textarea id="supMsg" rows="5" placeholder="How can we help?" required></textarea>
+          <div class="flex" style="justify-content:flex-end">
+            <button class="btn" type="submit">Send</button>
+          </div>
+        </form>
+        <h4 style="margin-top:16px">Your Tickets</h4>
+        <div id="tickets"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer class="container footer">
+    <div>© <span id="year"></span> National Bank of Galore — Role‑Play Only (No real money).</div>
+  </footer>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (q, root=document) => root.querySelector(q);
+    const $$ = (q, root=document) => [...root.querySelectorAll(q)];
+    const fmt = (n) => Number(n).toLocaleString(undefined, {style:'currency', currency:'USD'});
+    const nowISO = () => new Date().toISOString();
+    const toast = (msg, cls='') => {
+      const t = $('#toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + cls;
+      setTimeout(()=> t.className='toast', 2200);
+    };
+    const uid = () => crypto.getRandomValues(new Uint32Array(1))[0].toString(16);
+    const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
+    const STORAGE_KEY = 'nbg_users_v1';
+
+    function readUsers() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function writeUsers(users) { localStorage.setItem(STORAGE_KEY, JSON.stringify(users)); }
+
+    function getCurrent() {
+      const u = sessionStorage.getItem('nbg_current');
+      if(!u) return null;
+      const users = readUsers();
+      return users[u] ? { username: u, ...users[u] } : null;
+    }
+    function setCurrent(username) {
+      if (username) sessionStorage.setItem('nbg_current', username);
+      else sessionStorage.removeItem('nbg_current');
+      renderAll();
+    }
+
+    function ensureDemoData() {
+      const users = readUsers();
+      if (users.demo) return;
+      users.demo = {
+        name: 'Demo User',
+        password: 'demo123',
+        accounts: [
+          { id: uid(), type: 'Checking', balance: 2450.32, transactions: [
+            { id: uid(), t: nowISO(), type: 'deposit', desc: 'Initial deposit', amt: 2000, bal: 2000 },
+            { id: uid(), t: nowISO(), type: 'deposit', desc: 'Paycheck', amt: 1500, bal: 3500 },
+            { id: uid(), t: nowISO(), type: 'withdraw', desc: 'Groceries', amt: -120.25, bal: 3379.75 },
+            { id: uid(), t: nowISO(), type: 'transfer', desc: 'To Savings', amt: -1000, bal: 2379.75 },
+            { id: uid(), t: nowISO(), type: 'deposit', desc: 'Refund', amt: 70.57, bal: 2450.32 },
+          ]},
+          { id: uid(), type: 'Savings', balance: 5400.00, transactions: [
+            { id: uid(), t: nowISO(), type: 'deposit', desc: 'Initial deposit', amt: 5000, bal: 5000 },
+            { id: uid(), t: nowISO(), type: 'transfer', desc: 'From Checking', amt: 1000, bal: 6000 },
+            { id: uid(), t: nowISO(), type: 'withdraw', desc: 'Vacation fund', amt: -600, bal: 5400 },
+          ]},
+        ],
+        tickets: []
+      };
+      writeUsers(users);
+    }
+
+    // ===== Auth =====
+    $('#registerForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = $('#regName').value.trim();
+      const username = $('#regUser').value.trim();
+      const password = $('#regPass').value;
+      const type = $('#regType').value;
+      const deposit = parseFloat($('#regDeposit').value || 0);
+      if (!name || !username || !password) return toast('Please complete all fields','warn');
+      const users = readUsers();
+      if (users[username]) return toast('Username already exists','err');
+      const accId = uid();
+      const acc = { id: accId, type, balance: 0, transactions: [] };
+      if (deposit > 0) {
+        acc.balance = +(deposit.toFixed(2));
+        acc.transactions.push({ id: uid(), t: nowISO(), type: 'deposit', desc: 'Initial deposit', amt: deposit, bal: acc.balance });
+      }
+      users[username] = { name, password, accounts: [acc], tickets: [] };
+      writeUsers(users);
+      $('#registerForm').reset();
+      toast('Account created. You can sign in now.','ok');
+      renderKPIs();
+    });
+
+    $('#loginForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const user = $('#logUser').value.trim();
+      const pass = $('#logPass').value;
+      const users = readUsers();
+      if (!users[user] || users[user].password !== pass) return toast('Invalid credentials','err');
+      setCurrent(user);
+      toast('Welcome back!','ok');
+    });
+    $('#loginAsDemo').addEventListener('click', ()=>{
+      ensureDemoData();
+      $('#logUser').value = 'demo';
+      $('#logPass').value = 'demo123';
+      $('#loginForm').dispatchEvent(new Event('submit', {cancelable:true}));
+    });
+    $('#loadDemo').addEventListener('click', ()=>{ ensureDemoData(); renderKPIs(); toast('Demo data loaded','ok'); });
+
+    $('#logoutBtn').addEventListener('click', ()=>{ setCurrent(null); toast('Signed out'); });
+
+    // ===== App state and rendering =====
+    function renderAll() {
+      const current = getCurrent();
+      const welcome = $('#welcomeName');
+      const logout = $('#logoutBtn');
+      const app = $('#app');
+      const auth = $('#auth');
+      if (current) {
+        welcome.textContent = 'Hello, ' + current.name;
+        welcome.classList.remove('hidden');
+        logout.classList.remove('hidden');
+        app.classList.remove('hidden');
+        auth.classList.add('hidden');
+        $('#openAccountBtn').classList.add('hidden');
+        renderDashboard();
+        renderMoveMoney();
+        renderTransactions();
+        renderManage();
+        renderSupport();
+      } else {
+        welcome.classList.add('hidden');
+        logout.classList.add('hidden');
+        app.classList.add('hidden');
+        auth.classList.remove('hidden');
+        $('#openAccountBtn').classList.remove('hidden');
+      }
+      renderKPIs();
+    }
+
+    function renderKPIs() {
+      const users = readUsers();
+      const usernames = Object.keys(users);
+      const accounts = usernames.flatMap(u => users[u].accounts || []);
+      const txs = accounts.flatMap(a => a.transactions || []);
+      $('#kpiUsers').textContent = usernames.length;
+      $('#kpiAccounts').textContent = accounts.length;
+      $('#kpiTransactions').textContent = txs.length;
+    }
+
+    function currentUsersMutable() {
+      const u = getCurrent();
+      if (!u) return null;
+      const users = readUsers();
+      return { users, current: users[u.username], username: u.username };
+    }
+
+    function renderDashboard() {
+      const u = getCurrent();
+      if (!u) return;
+      const list = $('#accountsList'); list.innerHTML='';
+      let total = 0; let last = '—';
+      u.accounts.forEach(acc => {
+        total += acc.balance;
+        if (acc.transactions?.length) {
+          last = new Date(acc.transactions[0].t).toLocaleString();
+        }
+        const card = document.createElement('div');
+        card.className='card';
+        card.innerHTML = `
+          <div class="flex" style="justify-content:space-between">
+            <div>
+              <div class="subtitle">${acc.type} • <span class="mono">${acc.id.slice(0,6).toUpperCase()}</span></div>
+              <div class="title">${fmt(acc.balance)}</div>
+            </div>
+            <div class="flex">
+              <button class="btn small" data-action="copy" data-id="${acc.id}">Copy ID</button>
+            </div>
+          </div>
+          <div class="subtitle">Recent activity</div>
+          <div>
+            ${(acc.transactions.slice(0,3).map(tx => `
+              <div class="flex" style="justify-content:space-between;gap:8px">
+                <div>${new Date(tx.t).toLocaleString()}</div>
+                <div class="pill ${tx.amt>=0?'ok':'warn'}">${tx.type}</div>
+                <div class="mono">${tx.desc}</div>
+                <div class="mono" style="font-weight:800">${fmt(tx.amt)}</div>
+              </div>
+            `).join('')) || '<div class="subtitle">No transactions yet.</div>'}
+          </div>
+        `;
+        list.appendChild(card);
+      });
+      $('#totalBalance').textContent = fmt(total);
+      $('#accountCount').textContent = u.accounts.length;
+      $('#lastActivity').textContent = last;
+      list.addEventListener('click', async (e)=>{
+        const btn = e.target.closest('button[data-action="copy"]');
+        if (!btn) return;
+        await navigator.clipboard.writeText(btn.dataset.id);
+        toast('Account ID copied','ok');
+      }, { once: true });
+    }
+
+    // ===== Move Money =====
+    function populateAccountOptions(selectEl, includeExternal=false) {
+      const u = getCurrent(); if (!u) return;
+      selectEl.innerHTML = '';
+      if (includeExternal) selectEl.innerHTML += '<option value="__external__">External user account…</option>';
+      u.accounts.forEach(acc => {
+        const opt = document.createElement('option');
+        opt.value = acc.id;
+        opt.textContent = acc.type + ' • ' + acc.id.slice(0,6).toUpperCase() + ' • ' + fmt(acc.balance);
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function findAccountById(u, id) {
+      return u.accounts.find(a => a.id === id);
+    }
+
+    function addTx(acc, type, desc, amt) {
+      acc.balance = +(acc.balance + amt).toFixed(2);
+      acc.transactions = [{ id: uid(), t: nowISO(), type, desc, amt, bal: acc.balance }, ...(acc.transactions || [])];
+    }
+
+    function renderMoveMoney() {
+      const u = getCurrent(); if (!u) return;
+      populateAccountOptions($('#fromAccount'));
+      populateAccountOptions($('#toAccount'), true);
+    }
+
+    $('#transferForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const { users, current, username } = currentUsersMutable(); if (!current) return;
+      const fromId = $('#fromAccount').value;
+      const toId = $('#toAccount').value;
+      const amt = parseFloat($('#tfAmount').value || 0);
+      const note = $('#tfNote').value.trim() || 'Transfer';
+      if (isNaN(amt) || amt <= 0) return toast('Enter a valid amount','warn');
+      const fromAcc = findAccountById(current, fromId);
+      if (!fromAcc) return toast('Invalid source account','err');
+      if (fromAcc.balance < amt) return toast('Insufficient funds','err');
+
+      if (toId === '__external__') {
+        // Ask for external details
+        const extUser = prompt('Enter recipient username:');
+        if (!extUser) return;
+        const extUsers = users;
+        const target = extUsers[extUser];
+        if (!target) return toast('Recipient not found','err');
+        const extAccountId = prompt('Enter recipient account ID (leave blank for first account):') || (target.accounts[0]?.id);
+        if (!extAccountId) return toast('Recipient account not found','err');
+        const toAcc = target.accounts.find(a => a.id === extAccountId);
+        if (!toAcc) return toast('Recipient account not found','err');
+
+        addTx(fromAcc, 'transfer', `To ${extUser} (${extAccountId.slice(0,6).toUpperCase()}) • ${note}`, -amt);
+        addTx(toAcc, 'transfer', `From ${username} (${fromAcc.id.slice(0,6).toUpperCase()}) • ${note}`, amt);
+        writeUsers(users);
+        toast('External transfer complete','ok');
+      } else {
+        const toAcc = findAccountById(current, toId);
+        if (!toAcc) return toast('Destination account not found','err');
+        if (fromAcc.id === toAcc.id) return toast('Pick two different accounts','warn');
+        addTx(fromAcc, 'transfer', `To ${toAcc.type} • ${note}`, -amt);
+        addTx(toAcc, 'transfer', `From ${fromAcc.type} • ${note}`, amt);
+        users[username] = current; writeUsers(users);
+        toast('Transfer complete','ok');
+      }
+      $('#transferForm').reset();
+      renderAll();
+    });
+
+    // ===== Transactions =====
+    function collectAllTransactions(u) {
+      const rows = [];
+      u.accounts.forEach(acc => {
+        (acc.transactions || []).forEach(tx => {
+          rows.push({ ...tx, accountType: acc.type, accountId: acc.id });
+        });
+      });
+      rows.sort((a,b)=> new Date(b.t)-new Date(a.t));
+      return rows;
+    }
+
+    function renderTransactions() {
+      const u = getCurrent(); if (!u) return;
+      const rows = collectAllTransactions(u);
+      const tbody = $('#txTable'); tbody.innerHTML='';
+      for (const r of rows) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${new Date(r.t).toLocaleString()}</td>
+          <td><span class="pill ${r.amt>=0?'ok':'warn'}">${r.type}</span></td>
+          <td class="mono">${r.desc} <span class="badge">${r.accountType} • ${r.accountId.slice(0,6).toUpperCase()}</span></td>
+          <td class="mono" style="font-weight:800">${fmt(r.amt)}</td>
+          <td class="mono">${fmt(r.bal)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      $('#filterQuery').oninput = (e)=>{
+        const q = e.target.value.toLowerCase();
+        $$('#txTable tr').forEach(tr => {
+          const text = tr.textContent.toLowerCase();
+          tr.style.display = text.includes(q) ? '' : 'none';
+        });
+      };
+    }
+
+    $('#exportCsv').addEventListener('click', ()=>{
+      const u = getCurrent(); if (!u) return;
+      const rows = collectAllTransactions(u);
+      const header = ['Date','Type','Description','Amount','Balance','AccountType','AccountID'];
+      const lines = [header.join(',')].concat(rows.map(r =>
+        [new Date(r.t).toLocaleString(), r.type, '"' + r.desc.replace(/"/g,'""') + '"', r.amt, r.bal, r.accountType, r.accountId].join(',')
+      ));
+      const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'transactions.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('CSV exported','ok');
+    });
+
+    // ===== Manage =====
+    function renderManage() {
+      const u = getCurrent(); if (!u) return;
+      populateAccountOptions($('#qaAccount'));
+    }
+
+    $('#newAccountForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const { users, current, username } = currentUsersMutable(); if (!current) return;
+      const type = $('#newType').value;
+      const deposit = parseFloat($('#newDeposit').value || 0);
+      const acc = { id: uid(), type, balance: 0, transactions: [] };
+      if (deposit > 0) addTx(acc, 'deposit', 'Initial deposit', deposit);
+      current.accounts.push(acc);
+      users[username] = current; writeUsers(users);
+      toast('Account created','ok');
+      $('#newAccountForm').reset();
+      renderAll();
+    });
+
+    $('#btnDeposit').addEventListener('click', ()=> quickCash('deposit'));
+    $('#btnWithdraw').addEventListener('click', ()=> quickCash('withdraw'));
+    function quickCash(kind) {
+      const { users, current, username } = currentUsersMutable(); if (!current) return;
+      const accId = $('#qaAccount').value;
+      const amt = parseFloat($('#qaAmount').value || 0);
+      if (isNaN(amt) || amt <= 0) return toast('Enter a valid amount','warn');
+      const acc = findAccountById(current, accId);
+      if (!acc) return toast('Account not found','err');
+      if (kind === 'withdraw' && acc.balance < amt) return toast('Insufficient funds','err');
+      addTx(acc, kind, kind === 'deposit' ? 'Cash deposit' : 'ATM withdrawal', kind === 'deposit' ? amt : -amt);
+      users[username] = current; writeUsers(users);
+      $('#qaAmount').value = '';
+      toast(kind === 'deposit' ? 'Deposited' : 'Withdrew', 'ok');
+      renderAll();
+    }
+
+    // ===== Support =====
+    function renderSupport() {
+      const u = getCurrent(); if (!u) return;
+      const wrap = $('#tickets'); wrap.innerHTML='';
+      if (!u.tickets?.length) { wrap.innerHTML = '<div class="subtitle">No tickets yet.</div>'; return; }
+      u.tickets.slice().reverse().forEach(t => {
+        const card = document.createElement('div');
+        card.className='card';
+        card.innerHTML = `
+          <div class="flex" style="justify-content:space-between">
+            <div><strong>${t.subject}</strong><div class="subtitle">${new Date(t.t).toLocaleString()}</div></div>
+            <span class="pill ${t.status==='Closed'?'ok':'warn'}">${t.status}</span>
+          </div>
+          <p>${t.msg}</p>
+        `;
+        wrap.appendChild(card);
+      });
+    }
+
+    $('#supportForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const { users, current, username } = currentUsersMutable(); if (!current) return;
+      const subject = $('#supSubject').value.trim();
+      const msg = $('#supMsg').value.trim();
+      if (!subject || !msg) return toast('Please fill subject and message','warn');
+      current.tickets = current.tickets || [];
+      current.tickets.push({ id: uid(), t: nowISO(), subject, msg, status: 'Open' });
+      users[username] = current; writeUsers(users);
+      $('#supportForm').reset();
+      toast('Ticket submitted','ok');
+      renderSupport();
+    });
+
+    // ===== Tabs =====
+    $$('.tab').forEach(tab => {
+      tab.addEventListener('click', ()=> activateTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (e)=>{ if (e.key === 'Enter' || e.key === ' ') activateTab(tab.dataset.tab); });
+    });
+    function activateTab(id) {
+      $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+      $$('[id^="view-"]').forEach(v => v.classList.toggle('hidden', v.id !== 'view-' + id));
+    }
+
+    // ===== Mode toggle =====
+    const modeToggle = $('#modeToggle');
+    const savedMode = localStorage.getItem('nbg_mode') || 'dark';
+    if (savedMode === 'light') setLightMode(true);
+    modeToggle.checked = savedMode === 'light';
+    modeToggle.addEventListener('change', ()=> setLightMode(modeToggle.checked));
+    function setLightMode(on) {
+      if (on) {
+        document.documentElement.style.setProperty('--bg', '#f6f7fb');
+        document.documentElement.style.setProperty('--bg-soft', '#ffffff');
+        document.documentElement.style.setProperty('--card', '#ffffff');
+        document.documentElement.style.setProperty('--text', '#111322');
+        document.documentElement.style.setProperty('--muted', '#5b6280');
+        document.documentElement.style.setProperty('--shadow', '0 10px 30px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.6)');
+        localStorage.setItem('nbg_mode','light');
+      } else {
+        document.documentElement.style.removeProperty('--bg');
+        document.documentElement.style.removeProperty('--bg-soft');
+        document.documentElement.style.removeProperty('--card');
+        document.documentElement.style.removeProperty('--text');
+        document.documentElement.style.removeProperty('--muted');
+        document.documentElement.style.removeProperty('--shadow');
+        localStorage.setItem('nbg_mode','dark');
+      }
+    }
+
+    // ===== Init =====
+    document.addEventListener('DOMContentLoaded', ()=>{
+      $('#year').textContent = new Date().getFullYear();
+      renderAll();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#filterQuery').focus(); }
+    });
+  </script>
+</body>
+</html>
